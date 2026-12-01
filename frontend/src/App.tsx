@@ -11,11 +11,14 @@ function App() {
       .then(setMemos);
   }, []);
   return (
-    <ul>
-      {memos.map((m) => (
-        <li key={m}>{m}</li>
-      ))}
-    </ul>
+    <>
+    <h1> 하이요 </h1>
+      <ul>
+        {memos.map((m) => (
+          <li key={m}>{m}</li>
+        ))}
+      </ul>
+    </>
   );
 }
 

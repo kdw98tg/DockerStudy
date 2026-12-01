@@ -36,12 +36,12 @@ jobs:
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/sample-backend:${{ github.sha }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
-
+ 
       - name: frontend 빌드 & push
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
-          platforms: linux/amd64
+          platforms: linux/amd64 
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/sample-frontend:${{ github.sha }}
           cache-from: type=gha,scope=frontend
