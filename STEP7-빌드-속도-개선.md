@@ -34,17 +34,19 @@ time docker buildx build --platform linux/amd64 --no-cache -t test-backend ./sam
 
 ## 7-2. backend Dockerfile 수정
 
-`sample-app/Dockerfile`에서 **1단계(빌드용) `FROM` 줄만** 바꾸세요.
+`sample-app/Dockerfile`에서 **1단계(빌드용) `FROM` 줄만** 바꾸세요. **이미지 이름과 버전은 지금 쓰고 있는 그대로** 두고, 앞에 `--platform=$BUILDPLATFORM`만 끼워 넣는 거예요.
 
 ```dockerfile
-# 변경 전
-FROM eclipse-temurin:21-jdk AS build
+# 변경 전 (예: Java 25 프로젝트)
+FROM eclipse-temurin:25-jdk-noble AS build
 
 # 변경 후
-FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-noble AS build
 ```
 
-2단계(`FROM eclipse-temurin:21-jre`)는 **그대로 두세요.** 실행 이미지는 목표 플랫폼(amd64)이어야 하니까요.
+⚠️ JDK 버전은 `build.gradle`의 `languageVersion = JavaLanguageVersion.of(XX)`과 **반드시 같아야 해요.** 다르면 `./gradlew` 단계에서 `exit code: 1`로 빌드가 실패해요.
+
+2단계(실행용 JRE `FROM` 줄)는 **그대로 두세요.** 실행 이미지는 목표 플랫폼(amd64)이어야 하니까요.
 
 - `$BUILDPLATFORM`: **빌드를 실행하는 기계의 플랫폼**이에요. 맥에서는 `linux/arm64`예요. 따로 선언하지 않아도 BuildKit이 자동으로 채워 줘요.
 - 2단계처럼 `--platform`을 안 쓰면 `--platform linux/amd64`로 지정한 **목표 플랫폼**을 따라가요.

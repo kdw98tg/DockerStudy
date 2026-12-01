@@ -5,7 +5,7 @@
 # 그래서 둘 다 필요함
 # FROM eclipse-temurin:25-jdk-noble AS build
 # 변경 후
-FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /app
 # 로컬 프로젝트의 Gradle 관련 파일들을 Docker 내부의 /app 에 복사
 # gradlew: Gradle을 실행하는 스크립트
