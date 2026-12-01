@@ -12,7 +12,7 @@ function App() {
   }, []);
   return (
     <>
-    <h1> 하이요 </h1>
+    <h1> 안녕하세요. </h1>
       <ul>
         {memos.map((m) => (
           <li key={m}>{m}</li>
