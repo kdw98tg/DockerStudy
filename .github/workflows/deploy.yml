@@ -1,0 +1,65 @@
+name: deploy
+
+# main 브랜치에 push될 때 배포되는 워크플로우
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 코드 가져오기
+      #check out : 러너에 내 코드를 받아오는 명령어
+        uses: actions/checkout@v4 
+
+      - name: buildx 준비
+      # buildx 준비 : Docker 빌드를 위한 buildx 설정
+        uses: docker/setup-buildx-action@v3
+
+      - name: Docker Hub 로그인
+      # 로그인
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 빌드하고 푸쉬함
+      - name: backend 빌드 & push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./sample-app
+          platforms: linux/amd64
+          push: true
+          # 커밋 해시를 태그로 씀 (버전정보)
+          #태그로 커밋 해시를 쓰는 이유: 버전 번호를 사람이 매번 정하지 않아도 되고, 서버에 떠 있는 이미지가 정확히 어느 커밋인지 바로 알 수 있어요.
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/sample-backend:${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: frontend 빌드 & push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/sample-frontend:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          # github 쪽에 빌드 캐시를 저장함
+          # 러너는 매번 세 기계라서 이게 없으면 처음부터 빌드함
+          cache-to: type=gha,mode=max,scope=frontend
+
+      # ssh로 접속해서 .env의 TAG를 바꾸고 pull, up
+      # 마지막으로 prune 해서 이름표 없는 예전 이미지를 지워서 디스크를 아낌
+      - name: EC2에 배포
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new ubuntu@${{ secrets.EC2_HOST }} \
+            "cd ~/app \
+             && sed -i 's/^TAG=.*/TAG=${{ github.sha }}/' .env \
+             && docker compose pull \
+             && docker compose up -d \
+             && docker image prune -f"
+             
